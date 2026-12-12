@@ -57,6 +57,30 @@ ZIP 파일을 만들거나 푸는 프로그램은 아닙니다.
 
 인터넷에 연결하는 기능이 없고, 어떤 정보도 외부로 보내지 않습니다. 직접 추가한 파일과 폴더의 경로만 내 PC의 `%LOCALAPPDATA%\GameSlim\folders.txt`에 저장됩니다.
 
+## 코드 서명 정책 (Code signing policy)
+
+**지금 배포하는 파일에는 아직 서명이 없습니다.** SignPath Foundation의 무료 서명을 신청하려고 준비하고 있습니다. 승인된 것은 아닙니다.
+
+서명을 시작하면 다음 규칙을 지킵니다.
+
+- 이 저장소의 공개된 코드로 GitHub Actions가 만든 파일만 서명합니다.
+- 출시할 때마다 담당자가 내용을 확인하고 직접 승인합니다.
+- 다른 사람이 제안한 변경은 담당자가 검토한 뒤에만 받아들입니다.
+
+| 역할 | 담당 |
+|---|---|
+| 작성 (Authors) | [slimbox-dev](https://github.com/slimbox-dev) |
+| 검토 (Reviewers) | [slimbox-dev](https://github.com/slimbox-dev) |
+| 서명 승인 (Approvers) | [slimbox-dev](https://github.com/slimbox-dev) |
+
+**Privacy policy:** This program will not transfer any information to other networked systems.
+
+**Status:** Current releases are unsigned. We are preparing an application to SignPath Foundation; it has not been approved.
+
+## 지우는 방법
+
+설치하지 않는 프로그램이라 `파일 압축기.exe`를 지우면 됩니다. 저장된 목록까지 지우려면 `%LOCALAPPDATA%\GameSlim` 폴더도 지우세요. 압축한 파일은 프로그램을 지워도 그대로 열리지만, 원래 크기로 되돌리고 싶다면 지우기 전에 **원래대로**를 누르세요.
+
 ## 직접 빌드하기
 
 Windows에 들어 있는 C# 컴파일러를 쓰므로 따로 설치할 것이 없습니다.
@@ -64,6 +88,8 @@ Windows에 들어 있는 C# 컴파일러를 쓰므로 따로 설치할 것이 �
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
+
+압축 기능 시험은 `tests\test.ps1`로 실행합니다. 임시 폴더에 약 400MB를 만들어 쓰고, 통과하면 지웁니다.
 
 ## 라이선스
 

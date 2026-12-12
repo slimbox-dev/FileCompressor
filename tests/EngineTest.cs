@@ -10,7 +10,7 @@ using GameSlim;
 
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
-// 사용법: EngineTest.exe <새로 만들 시험 폴더>
+// 사용법: EngineTest.exe <새로 만들 시험 폴더> [drive]   (drive: 그 드라이브가 압축을 지원하는지만 짧게 시험)
 static class EngineTest
 {
     static int fails;
@@ -45,10 +45,27 @@ static class EngineTest
         return total / 1048576.0 / sw.Elapsed.TotalSeconds;
     }
 
+    // 압축을 지원하지 않는 드라이브에서도 내용을 지키고 알기 쉽게 멈추는지 본다 (지원하는 드라이브면 압축되어야 한다)
+    static int DriveTest(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        for (int i = 0; i < 20; i++) File.WriteAllBytes(Path.Combine(dir, i + ".dat"), new byte[1 << 20]);
+        var original = Snapshot(dir);
+        var j = Engine.Compress(Engine.Scan(dir, CancellationToken.None), Algo.Xpress8K, true, (x, y, z) => { }, CancellationToken.None);
+        Console.WriteLine("드라이브 {0} 압축 지원: {1}", Path.GetPathRoot(dir), !j.DriveUnsupported);
+        foreach (string e in j.Errors) Console.WriteLine("   " + e);
+        Check("압축하거나, 지원하지 않는다고 알림", j.DriveUnsupported ? j.Done == 0 : j.Done == 20);
+        Check("낱개 파일 오류로 세지 않음", j.Failed == 0 && j.Denied == 0 && j.InUse == 0 && j.Errors.Count == 0);
+        Check("내용/수정 날짜/속성 그대로", Same(original, Snapshot(dir)));
+        Directory.Delete(dir, true);
+        return fails;
+    }
+
     static int Main(string[] args)
     {
         string dir = args[0];
         if (Directory.Exists(dir)) { Console.WriteLine("이미 있는 폴더입니다."); return 2; }
+        if (args.Length > 1 && args[1] == "drive") return DriveTest(dir);
         Directory.CreateDirectory(dir);
         string sys = Environment.SystemDirectory;
         string exe = Path.Combine(dir, "game.exe"), big = Path.Combine(dir, "data.pak"), rnd = Path.Combine(dir, "video.bin");
@@ -131,6 +148,8 @@ static class EngineTest
             Engine.Restore(Engine.Scan(one, CancellationToken.None), (x, y, z) => { }, CancellationToken.None);
             Check("고른 파일 되돌리기: " + Path.GetFileName(one), Engine.Scan(one, CancellationToken.None).OnDisk >= text.Length && Same(original, Snapshot(dir)));
         }
+
+        Check("알기 쉬운 오류 문구", Engine.Explain(32, "x") == "다른 프로그램이 쓰고 있는 파일입니다." && Engine.Explain(9999, "x").Contains("9999") && Engine.Explain(0, "그대로") == "그대로");
 
         File.SetAttributes(ro, FileAttributes.Normal);
         Directory.Delete(@"\\?\" + dir, true);

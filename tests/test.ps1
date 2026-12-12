@@ -8,5 +8,10 @@ New-Item -ItemType Directory $work | Out-Null
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & "$work\EngineTest.exe" "$work\data"
 $code = $LASTEXITCODE
+# GitHub 빌드 PC의 D:는 압축을 지원하지 않는다. 그런 드라이브에서도 안전하게 멈추는지 확인한다
+if ($code -eq 0 -and $env:RUNNER_TEMP) {
+    & "$work\EngineTest.exe" (Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString('N'))) drive
+    $code = $LASTEXITCODE
+}
 if ($code -eq 0) { Remove-Item -Recurse -Force $work }
 exit $code

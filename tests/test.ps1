@@ -2,8 +2,7 @@
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$temp = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP }
-$work = Join-Path (Get-Item $temp).FullName ('FileCompressorTest-' + [guid]::NewGuid().ToString('N'))
+$work = Join-Path (Get-Item $env:TEMP).FullName ('FileCompressorTest-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $work | Out-Null
 & $csc /nologo /codepage:65001 /platform:x64 "/win32manifest:$PSScriptRoot\..\src\app.manifest" "/out:$work\EngineTest.exe" "$PSScriptRoot\EngineTest.cs" "$PSScriptRoot\..\src\Engine.cs"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }

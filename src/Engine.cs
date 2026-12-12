@@ -40,6 +40,7 @@ namespace GameSlim
     {
         public int Done, Skipped, InUse, Denied, Failed;
         public bool Cancelled, DiskFull;
+        public bool DriveUnsupported; // 드라이브가 Windows 파일 압축(WOF)을 지원하지 않음
         public ConcurrentQueue<string> Errors = new ConcurrentQueue<string>();
     }
 
@@ -281,6 +282,7 @@ namespace GameSlim
                     var info = new WofInfo { Algorithm = (uint)algo };
                     int hr = WofSetFileDataLocation(h, WOF_PROVIDER_FILE, ref info, 8);
                     if (hr == unchecked((int)0x80070158)) return false; // 압축 이득이 없음
+                    if (hr == unchecked((int)0x80070001)) throw new DriveNotSupportedException();
                     if (hr != 0) throw new Win32Exception(hr & 0xFFFF);
 
                     if (verify && !before.SequenceEqual(Hash(fs, CancellationToken.None)))
@@ -329,6 +331,33 @@ namespace GameSlim
             return scan.Files.Where(f => f.Plain).Sum(f => Math.Max(0, f.Size - f.OnDisk));
         }
 
+        class DriveNotSupportedException : Exception { }
+
+        // Windows 오류 번호. 없으면 0
+        static int ErrorCode(Exception ex)
+        {
+            var w = ex as Win32Exception;
+            if (w != null) return w.NativeErrorCode;
+            return (ex.HResult & 0xFFFF0000) == 0x80070000 ? ex.HResult & 0xFFFF : 0;
+        }
+
+        // Windows 오류를 쉬운 말로 바꾼다. 모르는 오류는 찾아볼 수 있게 번호를 함께 보여 준다
+        public static string Explain(int code, string message)
+        {
+            switch (code)
+            {
+                case 0: return message;
+                case 2: case 3: return "파일을 찾을 수 없습니다.";
+                case 5: return "파일을 바꿀 권한이 없습니다.";
+                case 19: return "쓰기 금지된 드라이브입니다.";
+                case 21: case 55: case 433: case 1167: return "드라이브 연결이 끊겼습니다. 연결을 확인해 주세요.";
+                case 23: case 1117: case 1392: case 1393: return "드라이브에서 파일을 제대로 읽지 못했습니다. 드라이브 속성 > 도구 > 오류 검사를 해 주세요.";
+                case 32: case 33: case 1224: return "다른 프로그램이 쓰고 있는 파일입니다.";
+                case 112: return "디스크 공간이 부족합니다.";
+                default: return "처리하지 못했습니다. (Windows 오류 " + code + ": " + message + ")";
+            }
+        }
+
         static JobResult Run(IEnumerable<FileItem> source, Func<FileItem, bool> work, Action<long, long, string> progress, CancellationToken ct)
         {
             // 작은 파일부터 처리해서 큰 파일에 필요한 임시 공간을 먼저 확보한다
@@ -338,29 +367,26 @@ namespace GameSlim
             var opt = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2)) };
             Parallel.ForEach(Partitioner.Create(files, EnumerablePartitionerOptions.NoBuffering), opt, (f, state) =>
             {
-                if (ct.IsCancellationRequested || r.DiskFull) { state.Stop(); return; }
+                if (ct.IsCancellationRequested || r.DiskFull || r.DriveUnsupported) { state.Stop(); return; }
                 progress(Interlocked.Read(ref done), total, f.Path);
                 try
                 {
                     if (work(f)) Interlocked.Increment(ref r.Done); else Interlocked.Increment(ref r.Skipped);
                 }
                 catch (OperationCanceledException) { }
-                catch (FileNotFoundException) { Interlocked.Increment(ref r.Skipped); }
-                catch (Win32Exception ex)
+                catch (DriveNotSupportedException) { r.DriveUnsupported = true; } // 나머지 파일도 모두 같은 이유로 실패하므로 멈춘다
+                catch (Exception ex)
                 {
-                    switch (ex.NativeErrorCode)
+                    int code = ErrorCode(ex);
+                    switch (code)
                     {
+                        case 2: case 3: Interlocked.Increment(ref r.Skipped); break; // 그사이 지워진 파일
                         case 5: Interlocked.Increment(ref r.Denied); break;
                         case 32: case 33: case 1224: Interlocked.Increment(ref r.InUse); break;
                         case 112: r.DiskFull = true; break;
                         default: Interlocked.Increment(ref r.Failed); break;
                     }
-                    r.Errors.Enqueue(f.Path + " : " + ex.Message);
-                }
-                catch (Exception ex)
-                {
-                    Interlocked.Increment(ref r.Failed);
-                    r.Errors.Enqueue(f.Path + " : " + ex.Message);
+                    r.Errors.Enqueue(f.Path + " : " + Explain(code, ex.Message));
                 }
                 progress(Interlocked.Add(ref done, f.Size), total, f.Path);
             });

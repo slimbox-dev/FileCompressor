@@ -15,8 +15,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("파일 압축기")]
 [assembly: AssemblyProduct("FileCompressor")]
-[assembly: AssemblyVersion("0.9.1.0")]
-[assembly: AssemblyInformationalVersion("0.9.1-beta")] // 출시 버전은 여기서만 바꾼다
+[assembly: AssemblyVersion("0.9.2.0")]
+[assembly: AssemblyInformationalVersion("0.9.2-beta")] // 출시 버전은 여기서만 바꾼다
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace GameSlim
@@ -419,8 +419,11 @@ namespace GameSlim
                         long diff = before - after.OnDisk;
                         if (compressing) totalSaved += Math.Max(0, diff);
                         string note = g.Name + ": " + (compressing
-                            ? (r.Done > 0 ? Gb(Math.Max(0, diff)) + " 절약" : "더 줄일 수 있는 파일이 없습니다.")
+                            ? (r.Done > 0 ? Gb(Math.Max(0, diff)) + " 절약"
+                                : r.DriveUnsupported ? "이 드라이브에서는 압축할 수 없습니다."
+                                : r.Denied + r.InUse + r.Failed > 0 || r.DiskFull || r.Cancelled ? "압축한 파일이 없습니다." : "더 줄일 수 있는 파일이 없습니다.")
                             : r.Done + "개 파일을 되돌렸습니다.");
+                        if (r.DriveUnsupported) note += "\n  - " + Path.GetPathRoot(Engine.Norm(g.Folder)) + " 드라이브가 Windows 파일 압축을 지원하지 않습니다. 파일 내용은 바뀌지 않았습니다.\n  - 게임이라면 런처에서 C: 같은 다른 드라이브로 옮긴 뒤 다시 해 보세요.";
                         if (r.Done == 0 && scan.Unsupported > 0) note += "\n  - OneDrive 동기화, 링크, 암호화 등으로 압축할 수 없는 파일 " + scan.Unsupported + "개";
                         if (r.Denied > 0) { note += "\n  - 권한이 없어 못 한 파일 " + r.Denied + "개"; needAdmin = true; }
                         if (r.InUse > 0) note += "\n  - 다른 프로그램이 쓰고 있는 파일 " + r.InUse + "개";

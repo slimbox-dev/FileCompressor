@@ -15,8 +15,10 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("파일 압축기")]
 [assembly: AssemblyProduct("FileCompressor")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")] // 출시 버전은 여기서만 바꾼다
+[assembly: AssemblyCompany("slimbox-dev")]
+[assembly: AssemblyCopyright("© 2026 slimbox-dev")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")] // 출시 버전은 여기서만 바꾼다
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace GameSlim
@@ -149,9 +151,11 @@ namespace GameSlim
             var modeLabel = new Label { Text = "압축 방식", AutoSize = true, Margin = new Padding(3, 10, 3, 3) };
             var bottom = MakeRow(modeLabel, mode, verify, compress, restore, stop);
 
-            var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(14) };
+            var maker = new Label { Text = "버전 " + Application.ProductVersion + "  |  만든 사람: " + Application.CompanyName, AutoSize = true, Anchor = AnchorStyles.Right, ForeColor = Color.DimGray, Margin = new Padding(3, 4, 3, 0) };
+
+            var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7, Padding = new Padding(14) };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            foreach (Control c in new Control[] { summary, top, list, bottom, bar, status })
+            foreach (Control c in new Control[] { summary, top, list, bottom, bar, status, maker })
             {
                 grid.RowStyles.Add(c == list ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
                 grid.Controls.Add(c);

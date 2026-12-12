@@ -14,7 +14,9 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("파일 압축기")]
-[assembly: AssemblyVersion("0.9.0.0")]
+[assembly: AssemblyProduct("FileCompressor")]
+[assembly: AssemblyVersion("0.9.1.0")]
+[assembly: AssemblyInformationalVersion("0.9.1-beta")] // 출시 버전은 여기서만 바꾼다
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace GameSlim
